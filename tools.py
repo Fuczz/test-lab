@@ -13,8 +13,8 @@ def get_metrics(service):
 
 def search_logs(service, keyword=""):
     # TODO 1: tra ve toi da 20 dong log cuoi cung cua `service` co chua `keyword`
-    # (khong phan biet hoa thuong). Goi y: LOGS.read_text(encoding="utf-8").splitlines()
-    return []
+    lines = LOGS.read_text(encoding="utf-8").splitlines()
+    return [x for x in lines if f" {service} " in x and keyword.lower() in x.lower()][-20:]
 
 
 def read_runbook():
