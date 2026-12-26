@@ -8,38 +8,54 @@ from tools import DECLARATIONS, NAMES
 MODELS = [os.getenv("GEMINI_MODEL") or "gemini-3.8-flash", "gemini-3.5-flash-lite"]
 
 
+CALL_SECONDS = 40       # moi lan goi Gemini cho toi da 40 giay
+TOTAL_SECONDS = 150     # ca cuoc dieu tra toi da 150 giay, qua thi chuyen sang offline
+
+
 class GeminiBrain:
     def __init__(self, system, issue):
         from google import genai
-        self.client, self.system, self.issue = genai.Client(), system, issue
+        from google.genai import types
+        self.client = genai.Client(http_options=types.HttpOptions(
+            retry_options=types.HttpRetryOptions(attempts=1)))      # tu quan ly viec thu lai
+        self.system, self.issue = system, issue
         self.model, self.previous = None, None
+        self.deadline = time.monotonic() + TOTAL_SECONDS
 
     def _create(self, model, content):
+        left = self.deadline - time.monotonic()
+        if left < 5:
+            raise TimeoutError(f"qua {TOTAL_SECONDS} giay")
         extra = {"previous_interaction_id": self.previous} if self.previous else {}
-        return self.client.interactions.create(
-            model=model, input=content, tools=DECLARATIONS, system_instruction=self.system, **extra)
+        start = time.monotonic()
+        status = "loi"
+        try:
+            out = self.client.interactions.create(
+                model=model, input=content, tools=DECLARATIONS, system_instruction=self.system,
+                timeout=min(CALL_SECONDS, left), **extra)
+            status = "ok"
+            return out
+        except Exception as e:
+            status = f"loi {type(e).__name__}: {str(e)[:200]}"
+            raise
+        finally:
+            print(f"[{model}] {time.monotonic() - start:.1f}s {status}", flush=True)
 
     def next(self, results):
         content = self.issue if self.previous is None else [
             {"type": "function_result", "call_id": i, "name": n,
              "result": [{"type": "text", "text": json.dumps(r, ensure_ascii=False)}]} for i, n, r in results]
-        if self.model:                      # da chon model: giu nguyen, thu lai 1 lan khi loi tam thoi
+        # Luot dau thu lan luot tung model; cac luot sau giu model da chon va thu lai 1 lan
+        error = None
+        for model in [self.model] * 2 if self.model else MODELS:
             try:
-                out = self._create(self.model, content)
-            except Exception:
-                time.sleep(15)
-                out = self._create(self.model, content)
-        else:                               # luot dau: thu lan luot tung model
-            error = None
-            for model in MODELS:
-                try:
-                    out, self.model = self._create(model, content), model
-                    break
-                except Exception as e:
-                    error = e
-            else:
-                raise error
-        self.previous = out.id
+                out = self._create(model, content)
+                break
+            except Exception as e:
+                error = e
+        else:
+            raise error
+        self.model, self.previous = model, out.id
         return [(s.id, s.name, dict(s.arguments or {})) for s in out.steps if s.type == "function_call"]
 
 
