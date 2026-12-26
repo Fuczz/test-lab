@@ -1,0 +1,38 @@
+name: AI Agent truc su co
+on:
+  issues:
+    types: [opened, labeled]
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: agent
+env:
+  GH_TOKEN: ${{ github.token }}
+  ISSUE_NUMBER: ${{ github.event.issue.number }}
+jobs:
+  investigate:
+    # Chi chu repo moi kich hoat duoc agent, tranh nguoi la dung het quota
+    if: github.event.action == 'opened' && github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r requirements.txt
+      - run: python agent.py
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+      - run: bash publish.sh
+  execute:
+    if: github.event.action == 'labeled' && github.event.label.name == 'approved' && github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 executor.py "$ISSUE_NUMBER"
+      - run: bash publish.sh

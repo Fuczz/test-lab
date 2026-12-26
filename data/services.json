@@ -1,0 +1,42 @@
+{
+  "checkout-api": {
+    "status": "degraded",
+    "version": "v5.1",
+    "previous_version": "v5.0",
+    "replicas": 2,
+    "cpu_percent": 41,
+    "memory_percent": 97,
+    "error_rate_percent": 12,
+    "last_deploy": "6 ngay truoc"
+  },
+  "payment-api": {
+    "status": "degraded",
+    "version": "v2.3",
+    "previous_version": "v2.2",
+    "replicas": 3,
+    "cpu_percent": 35,
+    "memory_percent": 48,
+    "error_rate_percent": 38,
+    "last_deploy": "10 phut truoc"
+  },
+  "search-api": {
+    "status": "healthy",
+    "version": "v1.8",
+    "previous_version": "v1.7",
+    "replicas": 2,
+    "cpu_percent": 28,
+    "memory_percent": 44,
+    "error_rate_percent": 0.1,
+    "last_deploy": "12 ngay truoc"
+  },
+  "report-api": {
+    "status": "degraded",
+    "version": "v3.0",
+    "previous_version": "v2.9",
+    "replicas": 1,
+    "cpu_percent": 96,
+    "memory_percent": 61,
+    "error_rate_percent": 7,
+    "last_deploy": "20 ngay truoc"
+  }
+}
