@@ -1,4 +1,7 @@
 {
   "no_action": "auto",
-  "escalate": "auto"
+  "escalate": "auto",
+  "restart_service": "auto",
+  "rollback": "approve",
+  "scale_out": "approve"
 }
